@@ -10,33 +10,89 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocDocIdRouteImport } from './routes/doc.$docId'
+import { Route as ApiDocumentsIndexRouteImport } from './routes/api/documents/index'
+import { Route as ApiDocumentsShapeRouteImport } from './routes/api/documents/shape'
+import { Route as ApiDocumentsIdRouteImport } from './routes/api/documents/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocDocIdRoute = DocDocIdRouteImport.update({
+  id: '/doc/$docId',
+  path: '/doc/$docId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDocumentsIndexRoute = ApiDocumentsIndexRouteImport.update({
+  id: '/api/documents/',
+  path: '/api/documents/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDocumentsShapeRoute = ApiDocumentsShapeRouteImport.update({
+  id: '/api/documents/shape',
+  path: '/api/documents/shape',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDocumentsIdRoute = ApiDocumentsIdRouteImport.update({
+  id: '/api/documents/$id',
+  path: '/api/documents/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/doc/$docId': typeof DocDocIdRoute
+  '/api/documents/$id': typeof ApiDocumentsIdRoute
+  '/api/documents/shape': typeof ApiDocumentsShapeRoute
+  '/api/documents/': typeof ApiDocumentsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/doc/$docId': typeof DocDocIdRoute
+  '/api/documents/$id': typeof ApiDocumentsIdRoute
+  '/api/documents/shape': typeof ApiDocumentsShapeRoute
+  '/api/documents': typeof ApiDocumentsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/doc/$docId': typeof DocDocIdRoute
+  '/api/documents/$id': typeof ApiDocumentsIdRoute
+  '/api/documents/shape': typeof ApiDocumentsShapeRoute
+  '/api/documents/': typeof ApiDocumentsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/doc/$docId'
+    | '/api/documents/$id'
+    | '/api/documents/shape'
+    | '/api/documents/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/doc/$docId'
+    | '/api/documents/$id'
+    | '/api/documents/shape'
+    | '/api/documents'
+  id:
+    | '__root__'
+    | '/'
+    | '/doc/$docId'
+    | '/api/documents/$id'
+    | '/api/documents/shape'
+    | '/api/documents/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DocDocIdRoute: typeof DocDocIdRoute
+  ApiDocumentsIdRoute: typeof ApiDocumentsIdRoute
+  ApiDocumentsShapeRoute: typeof ApiDocumentsShapeRoute
+  ApiDocumentsIndexRoute: typeof ApiDocumentsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +104,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/doc/$docId': {
+      id: '/doc/$docId'
+      path: '/doc/$docId'
+      fullPath: '/doc/$docId'
+      preLoaderRoute: typeof DocDocIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/documents/': {
+      id: '/api/documents/'
+      path: '/api/documents'
+      fullPath: '/api/documents/'
+      preLoaderRoute: typeof ApiDocumentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/documents/shape': {
+      id: '/api/documents/shape'
+      path: '/api/documents/shape'
+      fullPath: '/api/documents/shape'
+      preLoaderRoute: typeof ApiDocumentsShapeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/documents/$id': {
+      id: '/api/documents/$id'
+      path: '/api/documents/$id'
+      fullPath: '/api/documents/$id'
+      preLoaderRoute: typeof ApiDocumentsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DocDocIdRoute: DocDocIdRoute,
+  ApiDocumentsIdRoute: ApiDocumentsIdRoute,
+  ApiDocumentsShapeRoute: ApiDocumentsShapeRoute,
+  ApiDocumentsIndexRoute: ApiDocumentsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
