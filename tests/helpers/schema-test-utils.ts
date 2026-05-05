@@ -1,20 +1,21 @@
-import type { ZodObject, ZodRawShape, ZodTypeAny } from "zod"
-
 // Re-export parseDates so tests can import from the test helper
 export { parseDates } from "@/db/utils"
+
+interface SchemaLike {
+	shape: Record<string, unknown>
+	safeParse: (v: unknown) => { success: boolean; data?: unknown; error?: unknown }
+}
 
 /**
  * Generate a valid row from a Zod schema by introspecting its shape.
  * Produces type-appropriate default values for each field.
  */
-export function generateValidRow<T extends ZodRawShape>(
-	schema: ZodObject<T>,
-): Record<string, unknown> {
+export function generateValidRow(schema: SchemaLike): Record<string, unknown> {
 	const shape = schema.shape
 	const row: Record<string, unknown> = {}
 
 	for (const [key, zodType] of Object.entries(shape)) {
-		row[key] = generateValueForType(key, zodType as ZodTypeAny)
+		row[key] = generateValueForType(key, zodType)
 	}
 
 	return row
@@ -24,8 +25,8 @@ export function generateValidRow<T extends ZodRawShape>(
  * Generate a valid row with a specific field omitted.
  * Useful for negative tests that verify required fields.
  */
-export function generateRowWithout<T extends ZodRawShape>(
-	schema: ZodObject<T>,
+export function generateRowWithout(
+	schema: SchemaLike,
 	field: string,
 ): Record<string, unknown> {
 	const row = generateValidRow(schema)
@@ -49,9 +50,9 @@ function resolveTypeName(def: Record<string, unknown>): string | undefined {
 	return undefined
 }
 
-function generateValueForType(key: string, zodType: ZodTypeAny): unknown {
+function generateValueForType(key: string, zodType: unknown): unknown {
 	// Unwrap optional/nullable/default wrappers to find the inner type
-	const inner = unwrap(zodType)
+	const inner = unwrap(zodType) as Record<string, unknown>
 	const typeName = inner._def ? resolveTypeName(inner._def as Record<string, unknown>) : undefined
 
 	// UUID fields — id, *Id (camelCase), or *_id (snake_case)
@@ -63,6 +64,8 @@ function generateValueForType(key: string, zodType: ZodTypeAny): unknown {
 	if (key === "createdAt" || key === "updatedAt" || key.endsWith("_at") || key.endsWith("At")) {
 		return new Date()
 	}
+
+	const def = inner._def as Record<string, unknown> | undefined
 
 	switch (typeName) {
 		case "ZodString":
@@ -77,8 +80,7 @@ function generateValueForType(key: string, zodType: ZodTypeAny): unknown {
 		case "ZodDate":
 			return new Date()
 		case "ZodEnum":
-			// Return the first enum value
-			return inner._def?.values?.[0] ?? "unknown"
+			return (def?.values as unknown[])?.[0] ?? "unknown"
 		case "ZodArray":
 			return []
 		case "ZodUUID":
@@ -88,18 +90,20 @@ function generateValueForType(key: string, zodType: ZodTypeAny): unknown {
 	}
 }
 
-function unwrap(zodType: ZodTypeAny): ZodTypeAny {
-	const def = zodType._def as Record<string, unknown> | undefined
+function unwrap(zodType: unknown): unknown {
+	const t = zodType as Record<string, unknown> | null | undefined
+	if (!t) return zodType
+	const def = t._def as Record<string, unknown> | undefined
 	if (!def) return zodType
 
 	const typeName = resolveTypeName(def)
 	if (typeName === "ZodOptional" || typeName === "ZodNullable" || typeName === "ZodDefault") {
-		return unwrap(def.innerType as ZodTypeAny)
+		return unwrap(def.innerType)
 	}
 
 	// Zod v4 ZodUnion: unwrap to first option (e.g., z.union([z.date(), z.string()]) → z.date())
 	if (typeName === "ZodUnion" && Array.isArray(def.options)) {
-		return unwrap(def.options[0] as ZodTypeAny)
+		return unwrap(def.options[0])
 	}
 
 	return zodType
